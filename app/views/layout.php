@@ -88,6 +88,7 @@ gtag('config', <?= json_encode($ga4, JSON_HEX_TAG | JSON_HEX_AMP) ?>);
     <a href="<?= e(url('privacy')) ?>">プライバシーポリシー</a>
     <a href="<?= e(url('disclaimer')) ?>">免責事項・著作権</a>
     <a href="<?= e(url('contact')) ?>">お問い合わせ</a>
+    <a href="<?= e(url('sitemap')) ?>">サイトマップ</a>
   </nav>
   <p><?= e(config()['site_tagline']) ?>。価格は公式ストアの確認日つき参考価格です。</p>
   <p class="copyright">&copy; <?= date('Y') ?> <?= e(config()['site_name']) ?>（360camera.info）※当サイトは独立した非公式情報サイトです。</p>

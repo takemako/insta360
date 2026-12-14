@@ -178,6 +178,17 @@ if ($path === '/contact') {
         ]);
     exit;
 }
+if ($path === '/sitemap') {
+    $pageUrl = url('sitemap');
+    render('sitemap', ['products' => all_products()], 'サイトマップ', config()['site_name'] . 'の全カテゴリ・全製品・サイト情報ページ一覧', [
+        'canonical' => $pageUrl,
+        'breadcrumbs' => [
+            ['ホーム', url()],
+            ['サイトマップ', $pageUrl],
+        ],
+    ]);
+    exit;
+}
 if ($path === '/robots.txt') {
     header('Content-Type: text/plain; charset=UTF-8');
     $adminPath = parse_url(url('admin/'), PHP_URL_PATH) ?: '/admin/';
@@ -190,7 +201,7 @@ if ($path === '/sitemap.xml') {
     echo '<url><loc>' . e(url()) . "</loc></url>\n";
     foreach (categories() as $k => $_) echo '<url><loc>' . e(url('category/' . $k)) . "</loc></url>\n";
     foreach (all_products() as $p) echo '<url><loc>' . e(url('product/' . $p['model_key'])) . '</loc><lastmod>' . e(substr($p['updated_at'], 0, 10)) . "</lastmod></url>\n";
-    foreach (['about', 'privacy', 'disclaimer', 'contact'] as $slug) echo '<url><loc>' . e(url($slug)) . "</loc></url>\n";
+    foreach (['about', 'privacy', 'disclaimer', 'contact', 'sitemap'] as $slug) echo '<url><loc>' . e(url($slug)) . "</loc></url>\n";
     echo "</urlset>\n";
     exit;
 }

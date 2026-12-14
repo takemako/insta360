@@ -72,6 +72,13 @@ main{max-width:1080px;margin:0 auto;padding:1.5rem 1rem 3rem}
 .alert{padding:.9rem 1rem;border-radius:8px;margin:1rem 0;font-size:.94rem}
 .alert-ok{background:#dcfce7;border:1px solid #86efac;color:#166534}
 .alert-err{background:#fee2e2;border:1px solid #fca5a5;color:#991b1b}
+.sitemap-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1rem;margin-top:.8rem}
+.sitemap-group{background:#faf9fc;border:1px solid var(--line);border-radius:10px;padding:.9rem 1rem}
+.sitemap-group h3{margin:0 0 .5rem;font-size:1rem}
+.sitemap-group h3 a{text-decoration:none;color:var(--ink)}
+.sitemap-group h3 a:hover{color:var(--accent);text-decoration:underline}
+.sitemap-group ul{margin:0;padding-left:1.1rem}
+.sitemap-price{color:var(--muted);font-size:.82rem;margin-left:.35rem}
 .sort-form{display:flex;gap:1.5rem;flex-wrap:wrap;margin-bottom:1rem}
 #cmp-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:1rem;background:#111;color:#fff;padding:.7rem 1.2rem;border-radius:999px;display:none;gap:1rem;align-items:center;z-index:50}
 #cmp-bar a{color:#fff;font-weight:700}
