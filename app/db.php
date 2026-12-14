@@ -1,0 +1,71 @@
+<?php
+declare(strict_types=1);
+
+function config(): array {
+    static $cfg = null;
+    if ($cfg === null) {
+        $file = __DIR__ . '/../config.php';
+        $cfg = file_exists($file) ? require $file : require __DIR__ . '/../config.sample.php';
+    }
+    return $cfg;
+}
+
+function db(): PDO {
+    static $pdo = null;
+    if ($pdo === null) {
+        $pdo = new PDO('sqlite:' . config()['db_path'], null, null, [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        ]);
+        $pdo->exec('PRAGMA journal_mode=WAL');
+    }
+    return $pdo;
+}
+
+function e(?string $s): string { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
+
+function categories(): array {
+    return [
+        'c360'      => '360度カメラ',
+        'action'    => 'アクションカメラ',
+        'pocket'    => '小型カメラ',
+        'gimbalcam' => 'ジンバルカメラ',
+        'gimbal'    => 'ジンバル',
+        'webcam'    => 'Webカメラ',
+        'audio'     => 'オーディオ',
+        'other'     => 'その他',
+    ];
+}
+
+function status_label(string $s): string {
+    return ['owned' => '所有', 'reviewed' => 'レビュー済み', 'considering' => '検討中', 'none' => ''][$s] ?? '';
+}
+
+function price_fmt(?int $yen): string {
+    return $yen === null ? '価格未設定' : '¥' . number_format($yen);
+}
+
+function all_products(): array {
+    return db()->query('SELECT * FROM products ORDER BY sort_order, id')->fetchAll();
+}
+
+function product_by_key(string $key): ?array {
+    $st = db()->prepare('SELECT * FROM products WHERE model_key = ?');
+    $st->execute([$key]);
+    $row = $st->fetch();
+    return $row === false ? null : $row;
+}
+
+function base_url(): string {
+    $b = config()['base_url'];
+    if ($b !== '') return rtrim($b, '/');
+    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+    $host = (string)($_SERVER['HTTP_HOST'] ?? 'localhost');
+    if (!preg_match('/^[A-Za-z0-9.-]+(?::\d+)?$/', $host)) $host = 'localhost';
+    // Support subdirectory deployment: derive the site root from the script path.
+    $dir = rtrim(str_replace('\\', '/', dirname((string)($_SERVER['SCRIPT_NAME'] ?? '/'))), '/');
+    if (str_ends_with($dir, '/admin')) $dir = substr($dir, 0, -6);
+    return $https . '://' . $host . $dir;
+}
+
+function url(string $path = ''): string { return base_url() . '/' . ltrim($path, '/'); }

@@ -1,0 +1,5 @@
+config.php
+data/site.sqlite-wal
+data/site.sqlite-shm
+*.log
+.DS_Store
