@@ -9,14 +9,24 @@ if ($scriptDir !== '' && str_starts_with($path, $scriptDir)) $path = substr($pat
 $path = '/' . trim($path, '/');
 if ($path === '/index.php') $path = '/';
 
-function render(string $view, array $vars, string $title, string $desc): void {
+function render(string $view, array $vars, string $title, string $desc, array $meta = []): void {
     extract($vars);
     ob_start(); include __DIR__ . '/app/views/' . $view . '.php'; $content = ob_get_clean();
     include __DIR__ . '/app/views/layout.php';
 }
 
 if ($path === '/') {
-    render('home', ['products' => all_products()], 'トップ', config()['site_tagline']);
+    $ld = [
+        '@context' => 'https://schema.org',
+        '@type' => 'WebSite',
+        'name' => config()['site_name'],
+        'description' => config()['site_tagline'],
+        'url' => url(),
+    ];
+    render('home', ['products' => all_products()], 'トップ', config()['site_tagline'], [
+        'canonical' => url(),
+        'json_ld' => [$ld],
+    ]);
     exit;
 }
 if (preg_match('#^/category/([a-z0-9_-]+)$#', $path, $m) && isset(categories()[$m[1]])) {
@@ -26,19 +36,79 @@ if (preg_match('#^/category/([a-z0-9_-]+)$#', $path, $m) && isset(categories()[$
     if ($sort === 'price_desc') usort($items, fn($a, $b) => ($b['price_jpy'] ?? -1) <=> ($a['price_jpy'] ?? -1));
     $ownedOnly = !empty($_GET['owned']);
     if ($ownedOnly) $items = array_values(array_filter($items, fn($p) => in_array($p['status'], ['owned', 'reviewed'], true)));
+    $catUrl = url('category/' . $m[1]);
+    $catName = categories()[$m[1]];
+    $breadcrumb = [
+        '@context' => 'https://schema.org',
+        '@type' => 'BreadcrumbList',
+        'itemListElement' => [
+            ['@type' => 'ListItem', 'position' => 1, 'name' => config()['site_name'], 'item' => url()],
+            ['@type' => 'ListItem', 'position' => 2, 'name' => $catName, 'item' => $catUrl],
+        ],
+    ];
     render('category', ['cat' => $m[1], 'items' => $items, 'sort' => $sort, 'ownedOnly' => $ownedOnly],
-        categories()[$m[1]], config()['site_name'] . 'の' . categories()[$m[1]] . '一覧');
+        $catName, config()['site_name'] . 'の' . $catName . '一覧', [
+            'canonical' => $catUrl,
+            'json_ld' => [$breadcrumb],
+        ]);
     exit;
 }
 if (preg_match('#^/product/([a-z0-9_-]+)$#', $path, $m)) {
     $p = product_by_key($m[1]);
-    if ($p) { render('product', ['p' => $p], $p['name'], (function_exists('mb_substr') ? mb_substr($p['specs'], 0, 120) : substr($p['specs'], 0, 360))); exit; }
+    if ($p) {
+        $desc = function_exists('mb_substr') ? mb_substr($p['specs'], 0, 120) : substr($p['specs'], 0, 360);
+        $prodUrl = url('product/' . $p['model_key']);
+        $ogImage = $p['image_path'] ? url($p['image_path']) : '';
+        $catName = categories()[$p['category']] ?? $p['category'];
+        $productLd = [
+            '@context' => 'https://schema.org',
+            '@type' => 'Product',
+            'name' => $p['name'],
+            'description' => $p['specs'],
+            'brand' => ['@type' => 'Brand', 'name' => 'Insta360'],
+            'url' => $prodUrl,
+        ];
+        if ($ogImage !== '') $productLd['image'] = $ogImage;
+        if ($p['price_jpy'] !== null && $p['price_jpy'] !== '') {
+            $productLd['offers'] = [
+                '@type' => 'Offer',
+                'priceCurrency' => 'JPY',
+                'price' => (int)$p['price_jpy'],
+                'url' => $p['source_url'] ?: $prodUrl,
+            ];
+        }
+        $breadcrumb = [
+            '@context' => 'https://schema.org',
+            '@type' => 'BreadcrumbList',
+            'itemListElement' => [
+                ['@type' => 'ListItem', 'position' => 1, 'name' => config()['site_name'], 'item' => url()],
+                ['@type' => 'ListItem', 'position' => 2, 'name' => $catName, 'item' => url('category/' . $p['category'])],
+                ['@type' => 'ListItem', 'position' => 3, 'name' => $p['name'], 'item' => $prodUrl],
+            ],
+        ];
+        render('product', ['p' => $p], $p['name'], $desc, [
+            'canonical' => $prodUrl,
+            'og_type' => 'product',
+            'og_image' => $ogImage,
+            'json_ld' => [$productLd, $breadcrumb],
+        ]);
+        exit;
+    }
 }
 if ($path === '/compare') {
     $keys = array_filter(explode(',', (string)($_GET['ids'] ?? '')));
     $items = [];
     foreach (array_slice($keys, 0, 3) as $k) { $p = product_by_key(trim($k)); if ($p) $items[] = $p; }
-    render('compare', ['items' => $items], '製品比較', '製品のスペック・価格比較');
+    render('compare', ['items' => $items], '製品比較', '製品のスペック・価格比較', [
+        'canonical' => url('compare'),
+        'robots' => 'noindex, follow',
+    ]);
+    exit;
+}
+if ($path === '/robots.txt') {
+    header('Content-Type: text/plain; charset=UTF-8');
+    $adminPath = parse_url(url('admin/'), PHP_URL_PATH) ?: '/admin/';
+    echo "User-agent: *\nAllow: /\nDisallow: " . $adminPath . "\nSitemap: " . url('sitemap.xml') . "\n";
     exit;
 }
 if ($path === '/sitemap.xml') {
@@ -51,4 +121,4 @@ if ($path === '/sitemap.xml') {
     exit;
 }
 http_response_code(404);
-render('404', [], 'ページが見つかりません', '');
+render('404', [], 'ページが見つかりません', '', ['robots' => 'noindex']);

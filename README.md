@@ -42,10 +42,10 @@ DBを作り直す場合：`python3 tools/build_db.py`（data/site.sqlite が再�
 ## 本番デプロイ（FTP）
 
 1. 配置先ドメインのドキュメントルートに、このフォルダの中身をそのままアップロードする
-2. サーバー上で `config.php` を用意し、`base_url` と管理パスワードハッシュを設定する
+2. サーバー上で `config.php` を用意し、`base_url`・`admin_password_hash`・`gtm_id`（GTMコンテナID）や `ga4_id`（GA4測定ID）・`gsc_verification`（Search Console HTMLタグ確認コード）を設定する
 3. `data/` と `app/` は `.htaccess` でアクセス拒否済み。サーバーが Apache 以外の場合は同等の拒否設定を入れる
 4. `data/site.sqlite` に書き込み権限が必要（管理画面の保存用）。FTPでパーミッションを確認する
-5. 公開後に /sitemap.xml が出ることを確認し、Search Console に登録する
+5. 公開後に `/robots.txt`（絶対URLのSitemap付き）と `/sitemap.xml` が出ることを確認し、Search Console に所有権確認＆サイトマップ登録する
 
 ## データの約束（公開品質ゲート）
 
