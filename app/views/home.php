@@ -15,23 +15,25 @@ $links = $nd['links'] ?? [];
     <h2>新製品トピック</h2>
     <a class="more-link" href="https://prtimes.jp/main/html/searchrlp/company_id/52813" target="_blank" rel="noopener">PR TIMES一覧 →</a>
   </div>
-  <ul class="news-list">
-    <?php foreach ($news as $n): ?>
+  <ul class="topics-list">
+    <?php foreach ($news as $n):
+      $href = !empty($n['internal_path']) ? url($n['internal_path']) : (!empty($n['external_url']) ? $n['external_url'] : '');
+      $isExt = empty($n['internal_path']) && !empty($n['external_url']);
+    ?>
     <li>
-      <div class="news-meta">
-        <time datetime="<?= e($n['date'] ?? '') ?>"><?= e($n['date'] ?? '') ?></time>
-        <?php if (!empty($n['tag'])): ?><span class="news-tag"><?= e($n['tag']) ?></span><?php endif; ?>
-      </div>
-      <div class="news-body">
-        <?php if (!empty($n['internal_path'])): ?>
-          <a class="news-title" href="<?= e(url($n['internal_path'])) ?>"><?= e($n['title'] ?? '') ?></a>
-        <?php elseif (!empty($n['external_url'])): ?>
-          <a class="news-title" href="<?= e($n['external_url']) ?>" target="_blank" rel="noopener"><?= e($n['title'] ?? '') ?></a>
-        <?php else: ?>
-          <span class="news-title"><?= e($n['title'] ?? '') ?></span>
-        <?php endif; ?>
-        <?php if (!empty($n['summary'])): ?><p class="news-desc"><?= e($n['summary']) ?></p><?php endif; ?>
-      </div>
+      <?php if ($href !== ''): ?>
+        <a class="topic-row" href="<?= e($href) ?>"<?= $isExt ? ' target="_blank" rel="noopener"' : '' ?>>
+          <time class="topic-date" datetime="<?= e($n['date'] ?? '') ?>"><?= e($n['date'] ?? '') ?></time>
+          <?php if (!empty($n['tag'])): ?><span class="news-tag"><?= e($n['tag']) ?></span><?php endif; ?>
+          <span class="topic-title"><?= e($n['title'] ?? '') ?></span>
+        </a>
+      <?php else: ?>
+        <div class="topic-row">
+          <time class="topic-date" datetime="<?= e($n['date'] ?? '') ?>"><?= e($n['date'] ?? '') ?></time>
+          <?php if (!empty($n['tag'])): ?><span class="news-tag"><?= e($n['tag']) ?></span><?php endif; ?>
+          <span class="topic-title"><?= e($n['title'] ?? '') ?></span>
+        </div>
+      <?php endif; ?>
     </li>
     <?php endforeach; ?>
   </ul>
