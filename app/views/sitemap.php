@@ -12,8 +12,21 @@ foreach ($products as $p) {
   <h2>メインページ</h2>
   <ul>
     <li><a href="<?= e(url()) ?>">ホーム（トップページ）</a></li>
+    <li><a href="<?= e(url('reviews')) ?>">レビュー記事一覧</a></li>
     <li><a href="<?= e(url('compare')) ?>">製品比較</a></li>
   </ul>
+
+  <?php if (!empty($reviews)): ?>
+  <h2>レビュー記事（全<?= count($reviews) ?>件）</h2>
+  <ul>
+    <?php foreach ($reviews as $r): ?>
+      <li>
+        <a href="<?= e(url('review/' . $r['slug'])) ?>"><?= e($r['title']) ?></a>
+        <?php if (!empty($r['published_at'])): ?><span class="sitemap-price">（<?= e($r['published_at']) ?>）</span><?php endif; ?>
+      </li>
+    <?php endforeach; ?>
+  </ul>
+  <?php endif; ?>
 
   <h2>カテゴリ・製品一覧（全<?= count($products) ?>製品）</h2>
   <div class="sitemap-grid">

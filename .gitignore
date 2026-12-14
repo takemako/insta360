@@ -1,4 +1,5 @@
 config.php
+.deploy.json
 data/site.sqlite-wal
 data/site.sqlite-shm
 *.log

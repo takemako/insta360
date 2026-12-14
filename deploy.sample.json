@@ -1,0 +1,8 @@
+{
+  "host": "360camera.info",
+  "port": 21,
+  "user": "muse@360camera.info",
+  "password": "YOUR_FTP_PASSWORD",
+  "remote_root": "/public_html",
+  "use_tls": true
+}

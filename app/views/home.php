@@ -38,6 +38,34 @@ $links = $nd['links'] ?? [];
 </section>
 <?php endif; ?>
 
+<?php
+$latestReviews = array_slice(all_reviews(), 0, 3);
+if ($latestReviews):
+?>
+<section style="margin-bottom:2rem">
+  <div class="panel-head">
+    <h2>最新レビュー記事</h2>
+    <a class="more-link" href="<?= e(url('reviews')) ?>">すべて見る →</a>
+  </div>
+  <div class="review-grid">
+    <?php foreach ($latestReviews as $r):
+      $eye = (string)($r['eyecatch'] ?? '');
+      $eyeUrl = ($eye !== '' && preg_match('#^https?://#i', $eye)) ? $eye : ($eye !== '' ? url($eye) : '');
+      $prod = !empty($r['product_key']) ? product_by_key($r['product_key']) : null;
+      if ($eyeUrl === '' && $prod && !empty($prod['image_path'])) $eyeUrl = url($prod['image_path']);
+    ?>
+      <article class="card review-card">
+        <a href="<?= e(url('review/' . $r['slug'])) ?>">
+          <?php if ($eyeUrl !== ''): ?><img class="review-card-img" src="<?= e($eyeUrl) ?>" alt="<?= e($r['title']) ?>" loading="lazy"><?php endif; ?>
+          <div class="review-card-meta"><time datetime="<?= e($r['published_at'] ?? '') ?>"><?= e($r['published_at'] ?? '') ?></time></div>
+          <h3><?= e($r['title']) ?></h3>
+        </a>
+      </article>
+    <?php endforeach; ?>
+  </div>
+</section>
+<?php endif; ?>
+
 <section>
   <h2>カテゴリから探す</h2>
   <div class="grid">

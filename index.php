@@ -178,9 +178,54 @@ if ($path === '/contact') {
         ]);
     exit;
 }
+if ($path === '/reviews') {
+    $pageUrl = url('reviews');
+    render('reviews', ['reviews' => all_reviews()], 'レビュー記事一覧', config()['site_name'] . 'のInsta360実機レビュー・比較検証記事一覧', [
+        'canonical' => $pageUrl,
+        'breadcrumbs' => [
+            ['ホーム', url()],
+            ['レビュー記事', $pageUrl],
+        ],
+    ]);
+    exit;
+}
+if (preg_match('#^/review/([a-z0-9_-]+)$#', $path, $m)) {
+    $r = review_by_slug($m[1]);
+    if ($r) {
+        $revUrl = url('review/' . $r['slug']);
+        $prod = !empty($r['product_key']) ? product_by_key($r['product_key']) : null;
+        $eye = (string)($r['eyecatch'] ?? '');
+        $ogImg = ($eye !== '' && preg_match('#^https?://#i', $eye)) ? $eye : ($eye !== '' ? url($eye) : '');
+        if ($ogImg === '' && $prod && !empty($prod['image_path'])) $ogImg = url($prod['image_path']);
+        $articleLd = [
+            '@context' => 'https://schema.org',
+            '@type' => 'Article',
+            'headline' => $r['title'],
+            'description' => $r['description'] ?? '',
+            'datePublished' => $r['published_at'] ?? '',
+            'dateModified' => $r['updated_at'] ?? ($r['published_at'] ?? ''),
+            'mainEntityOfPage' => $revUrl,
+            'author' => ['@type' => 'Organization', 'name' => config()['operator_name'] ?? config()['site_name']],
+            'publisher' => ['@type' => 'Organization', 'name' => config()['site_name']],
+        ];
+        if ($ogImg !== '') $articleLd['image'] = $ogImg;
+        render('review', ['r' => $r, 'product' => $prod], $r['title'], (string)($r['description'] ?? ''), [
+            'canonical' => $revUrl,
+            'og_type' => 'article',
+            'og_image' => $ogImg,
+            'json_ld' => [$articleLd],
+            'breadcrumbs' => [
+                ['ホーム', url()],
+                ['レビュー記事', url('reviews')],
+                [$r['title'], $revUrl],
+            ],
+        ]);
+        exit;
+    }
+}
 if ($path === '/sitemap') {
     $pageUrl = url('sitemap');
-    render('sitemap', ['products' => all_products()], 'サイトマップ', config()['site_name'] . 'の全カテゴリ・全製品・サイト情報ページ一覧', [
+    render('sitemap', ['products' => all_products(), 'reviews' => all_reviews()], 'サイトマップ', config()['site_name'] . 'の全カテゴリ・全製品・サイト情報ページ一覧', [
         'canonical' => $pageUrl,
         'breadcrumbs' => [
             ['ホーム', url()],
@@ -201,6 +246,8 @@ if ($path === '/sitemap.xml') {
     echo '<url><loc>' . e(url()) . "</loc></url>\n";
     foreach (categories() as $k => $_) echo '<url><loc>' . e(url('category/' . $k)) . "</loc></url>\n";
     foreach (all_products() as $p) echo '<url><loc>' . e(url('product/' . $p['model_key'])) . '</loc><lastmod>' . e(substr($p['updated_at'], 0, 10)) . "</lastmod></url>\n";
+    echo '<url><loc>' . e(url('reviews')) . "</loc></url>\n";
+    foreach (all_reviews() as $r) echo '<url><loc>' . e(url('review/' . $r['slug'])) . '</loc><lastmod>' . e(substr((string)($r['updated_at'] ?: $r['published_at']), 0, 10)) . "</lastmod></url>\n";
     foreach (['about', 'privacy', 'disclaimer', 'contact', 'sitemap'] as $slug) echo '<url><loc>' . e(url($slug)) . "</loc></url>\n";
     echo "</urlset>\n";
     exit;

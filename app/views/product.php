@@ -11,7 +11,21 @@
     <?php if ($p['source_url']): ?><tr><th>出典</th><td><a href="<?= e($p['source_url']) ?>" rel="noopener" target="_blank">公式ストア／公式ページ</a></td></tr><?php endif; ?>
   </table>
   <?php if ($p['memo']): ?><section class="memo"><h2>レビュー・補足メモ</h2><p><?= nl2br(e($p['memo'])) ?></p></section><?php endif; ?>
-  <?php if ($p['review_url']): ?><p><a class="btn" href="<?= e($p['review_url']) ?>" target="_blank" rel="noopener">レビュー記事を読む</a></p><?php endif; ?>
+  <?php $siteReviews = reviews_for_product($p['model_key']); if ($siteReviews): ?>
+    <section class="panel" style="margin:1.2rem 0">
+      <h2 style="margin-top:0">この製品のレビュー記事</h2>
+      <ul class="news-list">
+        <?php foreach ($siteReviews as $sr): ?>
+          <li>
+            <div class="news-meta"><time datetime="<?= e($sr['published_at'] ?? '') ?>"><?= e($sr['published_at'] ?? '') ?></time><span class="news-tag">レビュー</span></div>
+            <a class="news-title" href="<?= e(url('review/' . $sr['slug'])) ?>"><?= e($sr['title']) ?></a>
+            <?php if (!empty($sr['description'])): ?><p class="news-desc"><?= e($sr['description']) ?></p><?php endif; ?>
+          </li>
+        <?php endforeach; ?>
+      </ul>
+    </section>
+  <?php endif; ?>
+  <?php if ($p['review_url']): ?><p><a class="btn" href="<?= e($p['review_url']) ?>" target="_blank" rel="noopener">外部レビュー記事を読む</a></p><?php endif; ?>
   <section class="buy">
     <h2>購入リンク</h2>
     <?php

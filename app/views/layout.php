@@ -59,6 +59,7 @@ gtag('config', <?= json_encode($ga4, JSON_HEX_TAG | JSON_HEX_AMP) ?>);
     <?php foreach (categories() as $k => $label): ?>
       <a href="<?= e(url('category/' . $k)) ?>"><?= e($label) ?></a>
     <?php endforeach; ?>
+    <a href="<?= e(url('reviews')) ?>">レビュー</a>
     <a href="<?= e(url('compare')) ?>">比較</a>
   </nav>
 </header>
@@ -83,6 +84,7 @@ gtag('config', <?= json_encode($ga4, JSON_HEX_TAG | JSON_HEX_AMP) ?>);
 <footer class="site-footer">
   <nav class="footer-nav" aria-label="フッターナビゲーション">
     <a href="<?= e(url()) ?>">ホーム</a>
+    <a href="<?= e(url('reviews')) ?>">レビュー記事</a>
     <a href="<?= e(url('compare')) ?>">製品比較</a>
     <a href="<?= e(url('about')) ?>">運営者情報</a>
     <a href="<?= e(url('privacy')) ?>">プライバシーポリシー</a>

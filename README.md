@@ -47,6 +47,17 @@ DBを作り直す場合：`python3 tools/build_db.py`（data/site.sqlite が再�
 4. `data/site.sqlite` に書き込み権限が必要（管理画面の保存用）。FTPでパーミッションを確認する
 5. 公開後に `/robots.txt`（絶対URLのSitemap付き）と `/sitemap.xml` が出ることを確認し、Search Console に所有権確認＆サイトマップ登録する
 
+## レビュー記事の作成・公開（ローカルブログエディター）
+
+1. ローカルでブログエディターを起動する：
+   ```bash
+   python3 tools/review_editor.py
+   ```
+   ブラウザで `http://127.0.0.1:8765/` が開き、見出し（H2/H3/H4）・表・画像ドラッグ＆ドロップ・ポイント枠・注意枠・メリットデメリット・アフィリエイト商品ボックスをリアルタイムプレビューしながら執筆できます。
+2. 記事の原本は `content/reviews/<slug>/article.md`（画像は同フォルダの `images/`）に保存されます。
+3. 公開状態（`status: published`）にして「保存＆サイト変換（ビルド）」を押す（または `python3 tools/build_reviews.py` を実行）と、`data/reviews.json` と `assets/img/reviews/<slug>/` が生成されます。
+4. 本番へ反映するには `.deploy.json`（`deploy.sample.json` をコピーして作成・git管理外）を用意し、エディターの「本番へアップ」ボタンまたは `python3 tools/deploy_reviews.py` を実行します（`data/site.sqlite` には触れず安全にレビュー記事と画像だけを同期します）。
+
 ## データの約束（公開品質ゲート）
 
 - 写真は公式画像か自分のブログ写真のみ。無関係な画像で埋めない

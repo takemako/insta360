@@ -90,3 +90,26 @@ function ensure_inquiries_table(): void {
         created_at TEXT NOT NULL
     )');
 }
+
+function all_reviews(): array {
+    static $list = null;
+    if ($list === null) {
+        $file = __DIR__ . '/../data/reviews.json';
+        $decoded = is_file($file) ? json_decode((string)file_get_contents($file), true) : null;
+        $list = (is_array($decoded) && isset($decoded['reviews']) && is_array($decoded['reviews']))
+            ? $decoded['reviews']
+            : [];
+    }
+    return $list;
+}
+
+function review_by_slug(string $slug): ?array {
+    foreach (all_reviews() as $r) {
+        if (($r['slug'] ?? '') === $slug) return $r;
+    }
+    return null;
+}
+
+function reviews_for_product(string $modelKey): array {
+    return array_values(array_filter(all_reviews(), fn($r) => ($r['product_key'] ?? '') === $modelKey));
+}

@@ -6,6 +6,6 @@
   </a>
   <p class="price"><?= e(price_fmt($p['price_jpy'] !== null ? (int)$p['price_jpy'] : null)) ?>
     <?php if ($p['price_checked_at']): ?><span class="checked">（<?= e($p['price_checked_at']) ?>確認）</span><?php endif; ?></p>
-  <?php if ($p['status'] === 'reviewed'): ?><span class="badge badge-reviewed"><?= e(status_label('reviewed')) ?></span><?php endif; ?>
+  <?php if ($p['status'] === 'reviewed' || reviews_for_product($p['model_key'])): ?><span class="badge badge-reviewed">レビューあり</span><?php endif; ?>
   <label class="cmp"><input type="checkbox" class="cmp-check" value="<?= e($p['model_key']) ?>"> 比較に入れる</label>
 </article>
