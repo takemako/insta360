@@ -5,7 +5,6 @@ $opEmail = trim((string)($cfg['operator_email'] ?? ''));
 $opBio   = $cfg['operator_bio'] ?? '';
 ?>
 <article class="doc">
-  <p class="crumb"><a href="<?= e(url()) ?>">ホーム</a> ＞ 運営者情報</p>
   <h1>運営者情報・このサイトについて</h1>
   <?php if ($opBio !== ''): ?><p><?= e($opBio) ?></p><?php endif; ?>
 

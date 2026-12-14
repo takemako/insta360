@@ -10,6 +10,20 @@ $path = '/' . trim($path, '/');
 if ($path === '/index.php') $path = '/';
 
 function render(string $view, array $vars, string $title, string $desc, array $meta = []): void {
+    if (!empty($meta['breadcrumbs'])) {
+        $items = [];
+        foreach ($meta['breadcrumbs'] as $i => $bc) {
+            $entry = ['@type' => 'ListItem', 'position' => $i + 1, 'name' => $bc[0]];
+            if (!empty($bc[1])) $entry['item'] = $bc[1];
+            $items[] = $entry;
+        }
+        $meta['json_ld'] = $meta['json_ld'] ?? [];
+        $meta['json_ld'][] = [
+            '@context' => 'https://schema.org',
+            '@type' => 'BreadcrumbList',
+            'itemListElement' => $items,
+        ];
+    }
     extract($vars);
     ob_start(); include __DIR__ . '/app/views/' . $view . '.php'; $content = ob_get_clean();
     include __DIR__ . '/app/views/layout.php';
@@ -38,18 +52,13 @@ if (preg_match('#^/category/([a-z0-9_-]+)$#', $path, $m) && isset(categories()[$
     if ($ownedOnly) $items = array_values(array_filter($items, fn($p) => in_array($p['status'], ['owned', 'reviewed'], true)));
     $catUrl = url('category/' . $m[1]);
     $catName = categories()[$m[1]];
-    $breadcrumb = [
-        '@context' => 'https://schema.org',
-        '@type' => 'BreadcrumbList',
-        'itemListElement' => [
-            ['@type' => 'ListItem', 'position' => 1, 'name' => config()['site_name'], 'item' => url()],
-            ['@type' => 'ListItem', 'position' => 2, 'name' => $catName, 'item' => $catUrl],
-        ],
-    ];
     render('category', ['cat' => $m[1], 'items' => $items, 'sort' => $sort, 'ownedOnly' => $ownedOnly],
         $catName, config()['site_name'] . 'の' . $catName . '一覧', [
             'canonical' => $catUrl,
-            'json_ld' => [$breadcrumb],
+            'breadcrumbs' => [
+                ['ホーム', url()],
+                [$catName, $catUrl],
+            ],
         ]);
     exit;
 }
@@ -77,20 +86,16 @@ if (preg_match('#^/product/([a-z0-9_-]+)$#', $path, $m)) {
                 'url' => $p['source_url'] ?: $prodUrl,
             ];
         }
-        $breadcrumb = [
-            '@context' => 'https://schema.org',
-            '@type' => 'BreadcrumbList',
-            'itemListElement' => [
-                ['@type' => 'ListItem', 'position' => 1, 'name' => config()['site_name'], 'item' => url()],
-                ['@type' => 'ListItem', 'position' => 2, 'name' => $catName, 'item' => url('category/' . $p['category'])],
-                ['@type' => 'ListItem', 'position' => 3, 'name' => $p['name'], 'item' => $prodUrl],
-            ],
-        ];
         render('product', ['p' => $p], $p['name'], $desc, [
             'canonical' => $prodUrl,
             'og_type' => 'product',
             'og_image' => $ogImage,
-            'json_ld' => [$productLd, $breadcrumb],
+            'json_ld' => [$productLd],
+            'breadcrumbs' => [
+                ['ホーム', url()],
+                [$catName, url('category/' . $p['category'])],
+                [$p['name'], $prodUrl],
+            ],
         ]);
         exit;
     }
@@ -102,6 +107,10 @@ if ($path === '/compare') {
     render('compare', ['items' => $items], '製品比較', '製品のスペック・価格比較', [
         'canonical' => url('compare'),
         'robots' => 'noindex, follow',
+        'breadcrumbs' => [
+            ['ホーム', url()],
+            ['製品比較', url('compare')],
+        ],
     ]);
     exit;
 }
@@ -113,17 +122,12 @@ $staticPages = [
 if (isset($staticPages[$path])) {
     $sp = $staticPages[$path];
     $pageUrl = url(ltrim($path, '/'));
-    $breadcrumb = [
-        '@context' => 'https://schema.org',
-        '@type' => 'BreadcrumbList',
-        'itemListElement' => [
-            ['@type' => 'ListItem', 'position' => 1, 'name' => config()['site_name'], 'item' => url()],
-            ['@type' => 'ListItem', 'position' => 2, 'name' => $sp['title'], 'item' => $pageUrl],
-        ],
-    ];
     render($sp['view'], [], $sp['title'], $sp['desc'], [
         'canonical' => $pageUrl,
-        'json_ld' => [$breadcrumb],
+        'breadcrumbs' => [
+            ['ホーム', url()],
+            [$sp['title'], $pageUrl],
+        ],
     ]);
     exit;
 }
@@ -164,18 +168,13 @@ if ($path === '/contact') {
         }
     }
     $pageUrl = url('contact');
-    $breadcrumb = [
-        '@context' => 'https://schema.org',
-        '@type' => 'BreadcrumbList',
-        'itemListElement' => [
-            ['@type' => 'ListItem', 'position' => 1, 'name' => config()['site_name'], 'item' => url()],
-            ['@type' => 'ListItem', 'position' => 2, 'name' => 'お問い合わせ', 'item' => $pageUrl],
-        ],
-    ];
     render('contact', ['csrf' => $csrf, 'form' => $form, 'error' => $error, 'sent' => $sent],
         'お問い合わせ', config()['site_name'] . 'へのお問い合わせフォーム', [
             'canonical' => $pageUrl,
-            'json_ld' => [$breadcrumb],
+            'breadcrumbs' => [
+                ['ホーム', url()],
+                ['お問い合わせ', $pageUrl],
+            ],
         ]);
     exit;
 }
@@ -196,4 +195,10 @@ if ($path === '/sitemap.xml') {
     exit;
 }
 http_response_code(404);
-render('404', [], 'ページが見つかりません', '', ['robots' => 'noindex']);
+render('404', [], 'ページが見つかりません', '', [
+    'robots' => 'noindex',
+    'breadcrumbs' => [
+        ['ホーム', url()],
+        ['ページが見つかりません', ''],
+    ],
+]);

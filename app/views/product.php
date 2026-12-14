@@ -1,5 +1,4 @@
 <article class="detail">
-  <p class="crumb"><a href="<?= e(url('category/' . $p['category'])) ?>"><?= e(categories()[$p['category']] ?? $p['category']) ?></a></p>
   <h1><?= e($p['name']) ?></h1>
   <?php if ($p['status'] === 'reviewed'): ?><span class="badge badge-reviewed"><?= e(status_label('reviewed')) ?></span><?php endif; ?>
   <?php if ($p['image_path']): ?><img class="detail-img" src="<?= e(url($p['image_path'])) ?>" alt="<?= e($p['name']) ?>"><?php endif; ?>

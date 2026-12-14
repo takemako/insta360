@@ -2,7 +2,6 @@
 $cfg = config();
 ?>
 <article class="doc">
-  <p class="crumb"><a href="<?= e(url()) ?>">ホーム</a> ＞ 免責事項・著作権・広告表記</p>
   <h1>免責事項・著作権・広告表記</h1>
 
   <h2>1. 掲載情報の正確性・価格変動について</h2>

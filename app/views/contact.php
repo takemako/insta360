@@ -4,7 +4,6 @@ $cfg = config();
 $opEmail = trim((string)($cfg['operator_email'] ?? ''));
 ?>
 <article class="doc">
-  <p class="crumb"><a href="<?= e(url()) ?>">ホーム</a> ＞ お問い合わせ</p>
   <h1>お問い合わせ</h1>
   <p>掲載データの誤りのご指摘、新製品・情報提供、著作権や掲載内容に関するご連絡、その他サイトに関するお問い合わせは下記フォームよりお送りください。</p>
   <?php if ($opEmail !== ''): ?>

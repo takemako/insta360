@@ -62,7 +62,24 @@ gtag('config', <?= json_encode($ga4, JSON_HEX_TAG | JSON_HEX_AMP) ?>);
     <a href="<?= e(url('compare')) ?>">比較</a>
   </nav>
 </header>
-<main><?= $content ?></main>
+<main>
+<?php if (!empty($meta['breadcrumbs'])): $bcCount = count($meta['breadcrumbs']); ?>
+<nav class="breadcrumb" aria-label="パンくずリスト">
+  <ol>
+    <?php foreach ($meta['breadcrumbs'] as $i => $bc): $isLast = ($i === $bcCount - 1); ?>
+      <li<?= $isLast ? ' aria-current="page"' : '' ?>>
+        <?php if (!$isLast && !empty($bc[1])): ?>
+          <a href="<?= e($bc[1]) ?>"><?= e($bc[0]) ?></a>
+        <?php else: ?>
+          <span><?= e($bc[0]) ?></span>
+        <?php endif; ?>
+      </li>
+    <?php endforeach; ?>
+  </ol>
+</nav>
+<?php endif; ?>
+<?= $content ?>
+</main>
 <footer class="site-footer">
   <nav class="footer-nav" aria-label="フッターナビゲーション">
     <a href="<?= e(url()) ?>">ホーム</a>
