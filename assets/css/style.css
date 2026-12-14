@@ -21,6 +21,11 @@ main{max-width:1080px;margin:0 auto;padding:1.5rem 1rem 3rem}
 .price{font-weight:700}.checked{color:var(--muted);font-size:.8rem;font-weight:400}
 .badge{display:inline-block;padding:.1rem .6rem;border-radius:999px;font-size:.78rem;background:#eef;color:#334}
 .badge-owned{background:#dcfce7}.badge-reviewed{background:#dbeafe}.badge-considering{background:#fef9c3}
+.card-aff{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.55rem}
+.card-aff-btn{display:inline-block;padding:.3rem .65rem;border-radius:6px;font-size:.76rem;font-weight:700;text-decoration:none;color:#fff !important}
+.card-aff-btn:hover{filter:brightness(.92)}
+.card-aff-official{background:#111827}
+.card-aff-amazon{background:#d97706}
 .cmp{display:block;margin-top:.5rem;font-size:.85rem;color:var(--muted)}
 .detail-img{max-width:520px;width:100%;display:block;margin:1rem auto}
 .spec-table{width:100%;border-collapse:collapse;background:#fff}

@@ -28,17 +28,73 @@ import deploy_reviews  # noqa: E402
 
 CONTENT_DIR = build_reviews.CONTENT_DIR
 DB_PATH = os.path.join(ROOT, "data", "site.sqlite")
+AFF_JSON_PATH = os.path.join(ROOT, "data", "affiliate_links.json")
 ALLOWED_IMG_EXT = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
 
 
-def list_products() -> list[dict[str, str]]:
+def load_affiliate_map() -> dict[str, dict[str, str]]:
+    if not os.path.isfile(AFF_JSON_PATH):
+        return {}
+    try:
+        d = json.load(open(AFF_JSON_PATH, encoding="utf-8"))
+        return d if isinstance(d, dict) else {}
+    except Exception:
+        return {}
+
+
+def list_products() -> list[dict[str, object]]:
     if not os.path.isfile(DB_PATH):
         return []
+    aff_map = load_affiliate_map()
     con = sqlite3.connect(DB_PATH)
     con.row_factory = sqlite3.Row
-    rows = con.execute("SELECT model_key, name, image_path FROM products ORDER BY sort_order, id").fetchall()
+    rows = con.execute(
+        "SELECT id, model_key, name, category, price_jpy, image_path, link_official, link_amazon, link_rakuten, link_a8, links_checked_at "
+        "FROM products ORDER BY sort_order, id"
+    ).fetchall()
     con.close()
-    return [dict(r) for r in rows]
+    result = []
+    for r in rows:
+        item = dict(r)
+        ov = aff_map.get(item["model_key"])
+        if isinstance(ov, dict):
+            for k in ("link_official", "link_amazon", "link_rakuten", "link_a8", "links_checked_at"):
+                if k in ov and isinstance(ov[k], str):
+                    item[k] = ov[k]
+        result.append(item)
+    return result
+
+
+def save_product_links(model_key: str, link_official: str, link_amazon: str) -> dict[str, object]:
+    for label, u in (("公式サイトURL", link_official), ("Amazon URL", link_amazon)):
+        if u and not re.match(r"^https?://", u, re.I):
+            raise ValueError(f"{label} は http:// または https:// で始めてください")
+    today = datetime.date.today().isoformat()
+    con = sqlite3.connect(DB_PATH)
+    con.row_factory = sqlite3.Row
+    row = con.execute("SELECT * FROM products WHERE model_key = ?", (model_key,)).fetchone()
+    if not row:
+        con.close()
+        raise FileNotFoundError("製品が見つかりません")
+    con.execute(
+        "UPDATE products SET link_official = ?, link_amazon = ?, links_checked_at = ?, updated_at = ? WHERE model_key = ?",
+        (link_official, link_amazon, today, today, model_key),
+    )
+    con.commit()
+    con.close()
+
+    aff_map = load_affiliate_map()
+    prev = aff_map.get(model_key) or {}
+    aff_map[model_key] = {
+        "link_official": link_official,
+        "link_amazon": link_amazon,
+        "link_rakuten": str(prev.get("link_rakuten", row["link_rakuten"] or "")),
+        "link_a8": str(prev.get("link_a8", row["link_a8"] or "")),
+        "links_checked_at": today,
+    }
+    with open(AFF_JSON_PATH, "w", encoding="utf-8") as fp:
+        json.dump(aff_map, fp, ensure_ascii=False, indent=2)
+    return {"model_key": model_key, "link_official": link_official, "link_amazon": link_amazon, "links_checked_at": today}
 
 
 def list_articles() -> list[dict[str, str]]:
@@ -122,7 +178,21 @@ EDITOR_HTML = r"""<!DOCTYPE html>
   .ed-btn-primary{background:#7c3aed;color:#fff}
   .ed-btn-deploy{background:#059669;color:#fff}
   .ed-btn-sm{padding:.3rem .6rem;font-size:.78rem}
+  .ed-tabs{display:inline-flex;gap:.35rem;margin-left:.6rem}
+  .ed-tab{border:1px solid rgba(255,255,255,.3);background:transparent;color:#e0e7ff;border-radius:7px;padding:.32rem .72rem;font-size:.82rem;font-weight:700;cursor:pointer}
+  .ed-tab.active{background:#fff;color:#1e1b4b;border-color:#fff}
   .ed-main{display:grid;grid-template-columns:230px minmax(360px,1fr) minmax(360px,1fr);flex:1;min-height:0}
+  .prod-view{flex:1;overflow-y:auto;padding:1.4rem;background:#faf9fc;display:none}
+  .prod-view-inner{max-width:1080px;margin:0 auto}
+  .prod-links-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1rem;margin-top:1rem}
+  .pl-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:1rem;display:flex;flex-direction:column;gap:.45rem}
+  .pl-card img{width:100%;height:140px;object-fit:contain}
+  .pl-card h3{margin:0;font-size:.98rem}
+  .pl-badges{display:flex;flex-wrap:wrap;gap:.35rem;font-size:.74rem}
+  .pl-ok{background:#dcfce7;color:#166534;padding:.1rem .45rem;border-radius:4px;font-weight:700}
+  .pl-no{background:#f1f5f9;color:#64748b;padding:.1rem .45rem;border-radius:4px}
+  .pl-url{font-size:.74rem;color:#64748b;word-break:break-all;line-height:1.35}
+  .pl-actions{margin-top:auto;padding-top:.4rem}
   .ed-side{background:#fff;border-right:1px solid #e5e7eb;overflow-y:auto;padding:.8rem}
   .ed-side-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:.6rem}
   .ed-side-head h2{margin:0;font-size:.9rem}
@@ -163,16 +233,22 @@ EDITOR_HTML = r"""<!DOCTYPE html>
 <body>
 <div class="ed-shell">
   <header class="ed-top">
-    <h1>✍️ Insta360ファン｜ローカル レビュー記事エディター</h1>
+    <div style="display:flex;align-items:center;flex-wrap:wrap;gap:.5rem">
+      <h1>✍️ Insta360ファン｜ローカルエディター</h1>
+      <div class="ed-tabs">
+        <button id="tab-reviews" class="ed-tab active" type="button" onclick="switchTab('reviews')">📝 レビュー記事</button>
+        <button id="tab-products" class="ed-tab" type="button" onclick="switchTab('products')">🛒 製品リンク編集（公式・Amazon）</button>
+      </div>
+    </div>
     <div class="ed-top-actions">
       <span id="msg" style="font-size:.82rem;color:#c4b5fd"></span>
-      <button class="ed-btn" onclick="saveArticle(false)">下書き保存</button>
-      <button class="ed-btn ed-btn-primary" onclick="saveArticle(true)">保存＆サイト変換（ビルド）</button>
+      <button id="btn-save-draft" class="ed-btn" onclick="saveArticle(false)">下書き保存</button>
+      <button id="btn-save-build" class="ed-btn ed-btn-primary" onclick="saveArticle(true)">保存＆サイト変換（ビルド）</button>
       <button id="deploy-btn" class="ed-btn ed-btn-deploy" onclick="deployReviews()" style="display:none">本番へアップ（360camera.info）</button>
     </div>
   </header>
 
-  <div class="ed-main">
+  <div id="view-reviews" class="ed-main">
     <aside class="ed-side">
       <div class="ed-side-head">
         <h2>記事一覧</h2>
@@ -262,9 +338,35 @@ EDITOR_HTML = r"""<!DOCTYPE html>
       </div>
     </section>
   </div>
+
+  <div id="view-products" class="prod-view">
+    <div class="prod-view-inner">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:.5rem">
+        <div>
+          <h2 style="margin:0">製品一覧｜アフィリエイトリンク編集（公式サイト・Amazon）</h2>
+          <p style="margin:.25rem 0 0;font-size:.86rem;color:#64748b">各製品の「リンクを編集」ボタンから公式サイトURL・Amazon URLを設定できます。保存後、右上の「本番へアップ」で360camera.infoに反映されます。</p>
+        </div>
+      </div>
+      <div id="prod-links-grid" class="prod-links-grid"></div>
+    </div>
+  </div>
 </div>
 
 <input type="file" id="img-file-input" accept="image/jpeg,image/png,image/webp,image/gif" style="display:none">
+
+<dialog id="dlg-prod-links">
+  <h3 id="pl-dlg-title">アフィリエイトリンク編集</h3>
+  <input type="hidden" id="pl-model-key">
+  <label>公式サイト アフィリエイトURL</label>
+  <input id="pl-official" type="url" placeholder="https://www.insta360.com/...">
+  <label>Amazon アフィリエイトURL</label>
+  <input id="pl-amazon" type="url" placeholder="https://amzn.to/... または https://www.amazon.co.jp/...">
+  <p style="font-size:.78rem;color:#64748b;margin:.5rem 0 0">※空欄にして保存するとリンクを削除（非表示）にできます。</p>
+  <div class="dlg-actions">
+    <button class="ed-btn" type="button" onclick="document.getElementById('dlg-prod-links').close()">キャンセル</button>
+    <button class="ed-btn ed-btn-primary" type="button" onclick="saveProdLinks()">保存する</button>
+  </div>
+</dialog>
 
 <dialog id="dlg-table">
   <h3>表（テーブル）を挿入</h3>
@@ -300,6 +402,73 @@ let uploadForEyecatch = false;
 const $ = id => document.getElementById(id);
 const ed = $("md-editor");
 
+function switchTab(tab) {
+  const isRev = tab === "reviews";
+  $("tab-reviews").classList.toggle("active", isRev);
+  $("tab-products").classList.toggle("active", !isRev);
+  $("view-reviews").style.display = isRev ? "grid" : "none";
+  $("view-products").style.display = isRev ? "none" : "block";
+  $("btn-save-draft").style.display = isRev ? "inline-block" : "none";
+  $("btn-save-build").style.display = isRev ? "inline-block" : "none";
+  if (!isRev) renderProductLinksGrid();
+}
+
+function renderProductLinksGrid() {
+  $("prod-links-grid").innerHTML = products.map(p => {
+    const hasOff = !!(p.link_official && p.link_official.trim());
+    const hasAmz = !!(p.link_amazon && p.link_amazon.trim());
+    const price = p.price_jpy != null ? "¥" + Number(p.price_jpy).toLocaleString() : "価格未設定";
+    return `
+      <article class="pl-card">
+        ${p.image_path ? `<img src="/${esc(p.image_path)}" alt="${esc(p.name)}">` : ""}
+        <h3>${esc(p.name)}</h3>
+        <div style="font-size:.82rem;font-weight:700">${esc(price)}</div>
+        <div class="pl-badges">
+          <span class="${hasOff ? 'pl-ok' : 'pl-no'}">公式サイト：${hasOff ? '設定済' : '未設定'}</span>
+          <span class="${hasAmz ? 'pl-ok' : 'pl-no'}">Amazon：${hasAmz ? '設定済' : '未設定'}</span>
+        </div>
+        ${hasOff ? `<div class="pl-url">公式: ${esc(p.link_official)}</div>` : ""}
+        ${hasAmz ? `<div class="pl-url">Amazon: ${esc(p.link_amazon)}</div>` : ""}
+        <div class="pl-actions">
+          <button class="ed-btn ed-btn-primary" style="width:100%" type="button" onclick="openProdLinksDialog('${esc(p.model_key)}')">リンクを編集（公式・Amazon）</button>
+        </div>
+      </article>
+    `;
+  }).join("");
+}
+
+function openProdLinksDialog(modelKey) {
+  const p = products.find(x => x.model_key === modelKey);
+  if (!p) return;
+  $("pl-dlg-title").textContent = p.name + "｜リンク編集";
+  $("pl-model-key").value = p.model_key;
+  $("pl-official").value = p.link_official || "";
+  $("pl-amazon").value = p.link_amazon || "";
+  $("dlg-prod-links").showModal();
+}
+
+async function saveProdLinks() {
+  const model_key = $("pl-model-key").value;
+  const link_official = $("pl-official").value.trim();
+  const link_amazon = $("pl-amazon").value.trim();
+  const res = await fetch("/api/product-links", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({model_key, link_official, link_amazon}),
+  });
+  const data = await res.json();
+  if (!res.ok) { setMsg(data.error || "リンク保存に失敗しました", true); return; }
+  const p = products.find(x => x.model_key === model_key);
+  if (p) {
+    p.link_official = data.link_official;
+    p.link_amazon = data.link_amazon;
+    p.links_checked_at = data.links_checked_at;
+  }
+  renderProductLinksGrid();
+  $("dlg-prod-links").close();
+  setMsg((p ? p.name : model_key) + " のリンクを保存しました（「本番へアップ」で反映）");
+}
+
 function setMsg(text, isErr=false) {
   const el = $("msg");
   el.textContent = text;
@@ -315,6 +484,7 @@ async function init() {
     products.map(p => `<option value="${esc(p.model_key)}">${esc(p.name)}</option>`).join("");
   if (data.can_deploy) $("deploy-btn").style.display = "inline-block";
   renderArticleList(data.articles || []);
+  renderProductLinksGrid();
   if (data.articles && data.articles.length > 0) {
     loadArticle(data.articles[0].folder);
   } else {
@@ -438,7 +608,9 @@ function openAffDialog() {
   const prod = products.find(p => p.model_key === pk);
   $("a-title").value = prod ? prod.name : "";
   $("a-note").value = "公式ストア・Amazon・楽天市場で最新価格をチェック";
-  $("a-official").value = ""; $("a-amazon").value = ""; $("a-rakuten").value = ""; $("a-a8").value = ""; $("a-yahoo").value = "";
+  $("a-official").value = (prod && prod.link_official) ? prod.link_official : "";
+  $("a-amazon").value = (prod && prod.link_amazon) ? prod.link_amazon : "";
+  $("a-rakuten").value = ""; $("a-a8").value = ""; $("a-yahoo").value = "";
   $("dlg-aff").showModal();
 }
 function confirmAff() {
@@ -569,7 +741,7 @@ async function saveArticle(andBuild) {
 }
 
 async function deployReviews() {
-  if (!confirm("保存済みの公開レビュー記事を 360camera.info へアップロードしますか？")) return;
+  if (!confirm("保存済みの公開レビュー記事と製品アフィリエイトリンクを 360camera.info へアップロードしますか？")) return;
   setMsg("本番サーバーへアップロード中...");
   const res = await fetch("/api/deploy", {method: "POST"});
   const data = await res.json();
@@ -747,6 +919,20 @@ class EditorHandler(BaseHTTPRequestHandler):
                     built = build_reviews.build_all()
                     pub_count = len(built["reviews"])
                 self.send_json({"folder": target_folder, "published_count": pub_count})
+                return
+
+            if path == "/api/product-links":
+                d = self.read_json()
+                mk = str(d.get("model_key") or "").strip()
+                off = str(d.get("link_official") or "").strip()
+                amz = str(d.get("link_amazon") or "").strip()
+                try:
+                    res = save_product_links(mk, off, amz)
+                    self.send_json(res)
+                except ValueError as ve:
+                    self.send_json({"error": str(ve)}, 400)
+                except FileNotFoundError as fe:
+                    self.send_json({"error": str(fe)}, 404)
                 return
 
             if path == "/api/deploy":

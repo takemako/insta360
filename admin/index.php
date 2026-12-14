@@ -81,10 +81,28 @@ if ($action === 'save' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         $ph = implode(', ', array_map(fn($k) => ":$k", array_keys($vals)));
         $pdo->prepare("INSERT INTO products ($cols) VALUES ($ph)")->execute($vals);
     }
+    sync_affiliate_links_json($vals['model_key'], $vals['link_official'], $vals['link_amazon'], $vals['link_rakuten'], $vals['link_a8'], $vals['links_checked_at']);
     } catch (PDOException $ex) {
         http_response_code(400);
         exit('保存できませんでした。model_key の重複などを確認してください。');
     }
+    header('Location: ./'); exit;
+}
+if ($action === 'save_links' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    $id = (int)($_POST['id'] ?? 0);
+    $st = $pdo->prepare('SELECT * FROM products WHERE id = ?');
+    $st->execute([$id]);
+    $row = $st->fetch();
+    if (!$row) { http_response_code(404); exit('製品が見つかりません'); }
+    $official = trim((string)($_POST['link_official'] ?? ''));
+    $amazon   = trim((string)($_POST['link_amazon'] ?? ''));
+    foreach (['link_official' => $official, 'link_amazon' => $amazon] as $k => $v) {
+        if ($v !== '' && !preg_match('#^https?://#i', $v)) { http_response_code(400); exit($k . ' は http(s) URL にしてください'); }
+    }
+    $today = date('Y-m-d');
+    $pdo->prepare('UPDATE products SET link_official = ?, link_amazon = ?, links_checked_at = ?, updated_at = ? WHERE id = ?')
+        ->execute([$official, $amazon, $today, $today, $id]);
+    sync_affiliate_links_json($row['model_key'], $official, $amazon, (string)$row['link_rakuten'], (string)$row['link_a8'], $today);
     header('Location: ./'); exit;
 }
 if ($action === 'delete' && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['id'])) {
@@ -99,7 +117,7 @@ if ($action === 'delete_inquiry' && $_SERVER['REQUEST_METHOD'] === 'POST' && iss
 
 header('Content-Type: text/html; charset=UTF-8');
 echo '<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><title>製品エディター</title>'
-   . '<style>body{font-family:sans-serif;max-width:900px;margin:2rem auto;padding:0 1rem}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:.4rem;vertical-align:top}label{display:block;margin:.6rem 0 .2rem;font-weight:700}input,select,textarea{width:100%;padding:.4rem}</style></head><body>';
+   . '<style>body{font-family:sans-serif;max-width:980px;margin:2rem auto;padding:0 1rem}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:.45rem;vertical-align:top}label{display:block;margin:.6rem 0 .2rem;font-weight:700}input,select,textarea{width:100%;padding:.4rem;box-sizing:border-box}.tag-ok{display:inline-block;background:#dcfce7;color:#166534;padding:.1rem .4rem;border-radius:4px;font-size:.78rem;margin-right:.25rem}.tag-no{display:inline-block;background:#f1f5f9;color:#64748b;padding:.1rem .4rem;border-radius:4px;font-size:.78rem;margin-right:.25rem}.quick-box{margin-top:.5rem;padding:.7rem;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px}</style></head><body>';
 echo '<p><a href="./">製品一覧</a> ｜ <a href="./?a=edit">新規追加</a> ｜ <a href="./?a=inquiries">お問い合わせ一覧</a> ｜ <a href="../" target="_blank">公開ページ</a></p>'
    . '<form method="post" action="./?a=logout" style="display:inline"><input type="hidden" name="csrf" value="' . e(csrf()) . '"><button>ログアウト</button></form>';
 
@@ -128,7 +146,8 @@ if ($action === 'inquiries') {
           'price_checked_at'=>'','sort_order'=>0];
     if (!empty($_GET['id'])) {
         $st = $pdo->prepare('SELECT * FROM products WHERE id = ?'); $st->execute([(int)$_GET['id']]);
-        $p = $st->fetch() ?: $p;
+        $row = $st->fetch();
+        if ($row) $p = merge_affiliate_links($row);
     }
     echo '<h1>' . ($p['id'] ? '編集：' . e($p['name']) : '新規製品') . '</h1>';
     echo '<form method="post" action="./?a=save" enctype="multipart/form-data">';
@@ -149,20 +168,31 @@ if ($action === 'inquiries') {
         echo '<option value="' . $k . '"' . ($p['status'] === $k ? ' selected' : '') . '>' . $label . '</option>';
     echo '</select>';
     $text('memo', 'レビュー・補足メモ（公開）', 4); $text('review_url', 'レビュー記事URL');
-    $text('link_official', 'アフィリエイト：公式ストア'); $text('link_amazon', 'アフィリエイト：Amazon');
+    $text('link_official', 'アフィリエイト：公式サイト'); $text('link_amazon', 'アフィリエイト：Amazon');
     $text('link_rakuten', 'アフィリエイト：楽天'); $text('link_a8', 'アフィリエイト：A8等');
     $text('links_checked_at', 'リンク確認日 YYYY-MM-DD'); $text('sort_order', '並び順（数字）');
     echo '<label>製品画像（差し替え時のみ）</label><input type="file" name="image" accept="image/*">';
     if ($p['image_path']) echo '<p>現在の画像：' . e($p['image_path']) . '</p>';
     echo '<p><button type="submit">保存する</button></p></form>';
 } else {
-    echo '<h1>製品一覧（エディター）</h1><table><tr><th>製品名</th><th>カテゴリ</th><th>価格</th><th>状況</th><th></th></tr>';
+    echo '<h1>製品一覧（エディター）</h1><table><tr><th>製品名</th><th>カテゴリ</th><th>価格</th><th>アフィリエイト（公式 / Amazon）</th><th>操作</th></tr>';
     foreach (all_products() as $p) {
+        $id = (int)$p['id'];
+        $offBadge = !empty($p['link_official']) ? '<span class="tag-ok">公式済</span>' : '<span class="tag-no">公式未</span>';
+        $amzBadge = !empty($p['link_amazon'])   ? '<span class="tag-ok">Amazon済</span>' : '<span class="tag-no">Amazon未</span>';
         echo '<tr><td>' . e($p['name']) . '</td><td>' . e(categories()[$p['category']] ?? $p['category']) . '</td><td>'
-           . e(price_fmt($p['price_jpy'] !== null ? (int)$p['price_jpy'] : null)) . '</td><td>' . e(status_label($p['status'])) . '</td>'
-           . '<td><a href="./?a=edit&id=' . (int)$p['id'] . '">編集</a> '
+           . e(price_fmt($p['price_jpy'] !== null ? (int)$p['price_jpy'] : null)) . '</td><td>'
+           . $offBadge . $amzBadge
+           . '<details style="margin-top:.35rem"><summary style="cursor:pointer;color:#6d28d9;font-weight:700;font-size:.86rem">リンク編集（公式・Amazon）</summary>'
+           . '<form class="quick-box" method="post" action="./?a=save_links">'
+           . '<input type="hidden" name="csrf" value="' . e(csrf()) . '"><input type="hidden" name="id" value="' . $id . '">'
+           . '<label>公式サイト URL</label><input type="url" name="link_official" placeholder="https://..." value="' . e((string)$p['link_official']) . '">'
+           . '<label>Amazon URL</label><input type="url" name="link_amazon" placeholder="https://..." value="' . e((string)$p['link_amazon']) . '">'
+           . '<p style="margin:.6rem 0 0"><button type="submit">リンクを保存</button></p></form></details>'
+           . '</td>'
+           . '<td><a href="./?a=edit&id=' . $id . '">詳細編集</a> '
            . '<form method="post" action="./?a=delete" style="display:inline" onsubmit="return confirm(\'削除しますか？\')">'
-           . '<input type="hidden" name="csrf" value="' . e(csrf()) . '"><input type="hidden" name="id" value="' . (int)$p['id'] . '">'
+           . '<input type="hidden" name="csrf" value="' . e(csrf()) . '"><input type="hidden" name="id" value="' . $id . '">'
            . '<button>削除</button></form></td></tr>';
     }
     echo '</table>';

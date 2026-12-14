@@ -48,6 +48,8 @@ def deploy() -> dict[str, object]:
     use_tls = bool(cfg.get("use_tls", True))
 
     upload_files = ["data/reviews.json"]
+    if os.path.isfile(os.path.join(ROOT, "data", "affiliate_links.json")):
+        upload_files.append("data/affiliate_links.json")
     img_root = os.path.join(ROOT, "assets", "img", "reviews")
     if os.path.isdir(img_root):
         for r, dirs, files in os.walk(img_root):

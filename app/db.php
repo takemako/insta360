@@ -45,15 +45,52 @@ function price_fmt(?int $yen): string {
     return $yen === null ? '価格未設定' : '¥' . number_format($yen);
 }
 
+function affiliate_links_map(): array {
+    static $map = null;
+    if ($map === null) {
+        $file = __DIR__ . '/../data/affiliate_links.json';
+        $decoded = is_file($file) ? json_decode((string)file_get_contents($file), true) : null;
+        $map = is_array($decoded) ? $decoded : [];
+    }
+    return $map;
+}
+
+function merge_affiliate_links(array $p): array {
+    $ov = affiliate_links_map()[$p['model_key'] ?? ''] ?? null;
+    if (is_array($ov)) {
+        foreach (['link_official', 'link_amazon', 'link_rakuten', 'link_a8', 'links_checked_at'] as $k) {
+            if (array_key_exists($k, $ov) && is_string($ov[$k])) {
+                $p[$k] = $ov[$k];
+            }
+        }
+    }
+    return $p;
+}
+
+function sync_affiliate_links_json(string $modelKey, string $official, string $amazon, string $rakuten, string $a8, string $checkedAt): void {
+    $file = __DIR__ . '/../data/affiliate_links.json';
+    $map = is_file($file) ? json_decode((string)file_get_contents($file), true) : [];
+    if (!is_array($map)) $map = [];
+    $map[$modelKey] = [
+        'link_official'    => $official,
+        'link_amazon'      => $amazon,
+        'link_rakuten'     => $rakuten,
+        'link_a8'          => $a8,
+        'links_checked_at' => $checkedAt,
+    ];
+    @file_put_contents($file, json_encode($map, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT), LOCK_EX);
+}
+
 function all_products(): array {
-    return db()->query('SELECT * FROM products ORDER BY sort_order, id')->fetchAll();
+    $rows = db()->query('SELECT * FROM products ORDER BY sort_order, id')->fetchAll();
+    return array_map('merge_affiliate_links', $rows);
 }
 
 function product_by_key(string $key): ?array {
     $st = db()->prepare('SELECT * FROM products WHERE model_key = ?');
     $st->execute([$key]);
     $row = $st->fetch();
-    return $row === false ? null : $row;
+    return $row === false ? null : merge_affiliate_links($row);
 }
 
 function base_url(): string {
