@@ -105,6 +105,80 @@ if ($path === '/compare') {
     ]);
     exit;
 }
+$staticPages = [
+    '/about'      => ['view' => 'about',      'title' => '運営者情報',                 'desc' => config()['site_name'] . 'の運営者情報・データ掲載方針'],
+    '/privacy'    => ['view' => 'privacy',    'title' => 'プライバシーポリシー',       'desc' => config()['site_name'] . 'のプライバシーポリシー・アクセス解析・Cookieについて'],
+    '/disclaimer' => ['view' => 'disclaimer', 'title' => '免責事項・著作権・広告表記', 'desc' => config()['site_name'] . 'の免責事項・著作権・商標権・広告表記について'],
+];
+if (isset($staticPages[$path])) {
+    $sp = $staticPages[$path];
+    $pageUrl = url(ltrim($path, '/'));
+    $breadcrumb = [
+        '@context' => 'https://schema.org',
+        '@type' => 'BreadcrumbList',
+        'itemListElement' => [
+            ['@type' => 'ListItem', 'position' => 1, 'name' => config()['site_name'], 'item' => url()],
+            ['@type' => 'ListItem', 'position' => 2, 'name' => $sp['title'], 'item' => $pageUrl],
+        ],
+    ];
+    render($sp['view'], [], $sp['title'], $sp['desc'], [
+        'canonical' => $pageUrl,
+        'json_ld' => [$breadcrumb],
+    ]);
+    exit;
+}
+if ($path === '/contact') {
+    session_set_cookie_params([
+        'httponly' => true,
+        'samesite' => 'Lax',
+        'secure' => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'),
+    ]);
+    session_start();
+    $csrf = $_SESSION['contact_csrf'] ??= bin2hex(random_bytes(16));
+    $form = ['name' => '', 'email' => '', 'subject' => '', 'message' => ''];
+    $error = '';
+    $sent = false;
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        $form['name']    = trim((string)($_POST['name'] ?? ''));
+        $form['email']   = trim((string)($_POST['email'] ?? ''));
+        $form['subject'] = trim((string)($_POST['subject'] ?? ''));
+        $form['message'] = trim((string)($_POST['message'] ?? ''));
+        $hp = trim((string)($_POST['website'] ?? ''));
+        if (!hash_equals($csrf, (string)($_POST['csrf'] ?? ''))) {
+            $error = 'ページを再読み込みしてからもう一度送信してください。';
+        } elseif ($hp !== '') {
+            // Honeypot triggered: silently accept without saving
+            $sent = true;
+        } elseif ($form['name'] === '' || $form['email'] === '' || $form['message'] === '') {
+            $error = 'お名前・メールアドレス・お問い合わせ内容は必須です。';
+        } elseif (!filter_var($form['email'], FILTER_VALIDATE_EMAIL)) {
+            $error = 'メールアドレスの形式が正しくありません。';
+        } elseif (strlen($form['message']) > 9000) {
+            $error = 'お問い合わせ内容が長すぎます。';
+        } else {
+            ensure_inquiries_table();
+            $st = db()->prepare('INSERT INTO inquiries (name, email, subject, message, created_at) VALUES (?, ?, ?, ?, ?)');
+            $st->execute([$form['name'], $form['email'], $form['subject'], $form['message'], date('Y-m-d H:i:s')]);
+            $_SESSION['contact_csrf'] = bin2hex(random_bytes(16));
+            $sent = true;
+        }
+    }
+    $pageUrl = url('contact');
+    $breadcrumb = [
+        '@context' => 'https://schema.org',
+        '@type' => 'BreadcrumbList',
+        'itemListElement' => [
+            ['@type' => 'ListItem', 'position' => 1, 'name' => config()['site_name'], 'item' => url()],
+            ['@type' => 'ListItem', 'position' => 2, 'name' => 'お問い合わせ', 'item' => $pageUrl],
+        ],
+    ];
+    render('contact', ['csrf' => $csrf, 'form' => $form, 'error' => $error, 'sent' => $sent],
+        'お問い合わせ', config()['site_name'] . 'へのお問い合わせフォーム', [
+            'canonical' => $pageUrl,
+            'json_ld' => [$breadcrumb],
+        ]);
+    exit;
+}
 if ($path === '/robots.txt') {
     header('Content-Type: text/plain; charset=UTF-8');
     $adminPath = parse_url(url('admin/'), PHP_URL_PATH) ?: '/admin/';
@@ -117,6 +191,7 @@ if ($path === '/sitemap.xml') {
     echo '<url><loc>' . e(url()) . "</loc></url>\n";
     foreach (categories() as $k => $_) echo '<url><loc>' . e(url('category/' . $k)) . "</loc></url>\n";
     foreach (all_products() as $p) echo '<url><loc>' . e(url('product/' . $p['model_key'])) . '</loc><lastmod>' . e(substr($p['updated_at'], 0, 10)) . "</lastmod></url>\n";
+    foreach (['about', 'privacy', 'disclaimer', 'contact'] as $slug) echo '<url><loc>' . e(url($slug)) . "</loc></url>\n";
     echo "</urlset>\n";
     exit;
 }

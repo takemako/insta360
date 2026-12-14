@@ -1,7 +1,7 @@
 <article class="detail">
   <p class="crumb"><a href="<?= e(url('category/' . $p['category'])) ?>"><?= e(categories()[$p['category']] ?? $p['category']) ?></a></p>
   <h1><?= e($p['name']) ?></h1>
-  <?php if (status_label($p['status'])): ?><span class="badge badge-<?= e($p['status']) ?>"><?= e(status_label($p['status'])) ?></span><?php endif; ?>
+  <?php if ($p['status'] === 'reviewed'): ?><span class="badge badge-reviewed"><?= e(status_label('reviewed')) ?></span><?php endif; ?>
   <?php if ($p['image_path']): ?><img class="detail-img" src="<?= e(url($p['image_path'])) ?>" alt="<?= e($p['name']) ?>"><?php endif; ?>
   <table class="spec-table">
     <tr><th>公式価格</th><td><?= e(price_fmt($p['price_jpy'] !== null ? (int)$p['price_jpy'] : null)) ?>
@@ -11,7 +11,7 @@
     <?php if ($p['specs']): ?><tr><th>主な仕様</th><td><?= nl2br(e($p['specs'])) ?></td></tr><?php endif; ?>
     <?php if ($p['source_url']): ?><tr><th>出典</th><td><a href="<?= e($p['source_url']) ?>" rel="noopener" target="_blank">公式ストア／公式ページ</a></td></tr><?php endif; ?>
   </table>
-  <?php if ($p['memo']): ?><section class="memo"><h2>私の使用メモ</h2><p><?= nl2br(e($p['memo'])) ?></p></section><?php endif; ?>
+  <?php if ($p['memo']): ?><section class="memo"><h2>レビュー・補足メモ</h2><p><?= nl2br(e($p['memo'])) ?></p></section><?php endif; ?>
   <?php if ($p['review_url']): ?><p><a class="btn" href="<?= e($p['review_url']) ?>" target="_blank" rel="noopener">レビュー記事を読む</a></p><?php endif; ?>
   <section class="buy">
     <h2>購入リンク</h2>

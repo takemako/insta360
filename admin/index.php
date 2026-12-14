@@ -91,14 +91,37 @@ if ($action === 'delete' && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POS
     $pdo->prepare('DELETE FROM products WHERE id = ?')->execute([(int)$_POST['id']]);
     header('Location: ./'); exit;
 }
+if ($action === 'delete_inquiry' && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['id'])) {
+    ensure_inquiries_table();
+    $pdo->prepare('DELETE FROM inquiries WHERE id = ?')->execute([(int)$_POST['id']]);
+    header('Location: ./?a=inquiries'); exit;
+}
 
 header('Content-Type: text/html; charset=UTF-8');
 echo '<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><title>製品エディター</title>'
-   . '<style>body{font-family:sans-serif;max-width:900px;margin:2rem auto;padding:0 1rem}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:.4rem}label{display:block;margin:.6rem 0 .2rem;font-weight:700}input,select,textarea{width:100%;padding:.4rem}</style></head><body>';
-echo '<p><a href="./">製品一覧</a> ｜ <a href="./?a=edit">新規追加</a> ｜ <a href="../" target="_blank">公開ページ</a></p>'
+   . '<style>body{font-family:sans-serif;max-width:900px;margin:2rem auto;padding:0 1rem}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:.4rem;vertical-align:top}label{display:block;margin:.6rem 0 .2rem;font-weight:700}input,select,textarea{width:100%;padding:.4rem}</style></head><body>';
+echo '<p><a href="./">製品一覧</a> ｜ <a href="./?a=edit">新規追加</a> ｜ <a href="./?a=inquiries">お問い合わせ一覧</a> ｜ <a href="../" target="_blank">公開ページ</a></p>'
    . '<form method="post" action="./?a=logout" style="display:inline"><input type="hidden" name="csrf" value="' . e(csrf()) . '"><button>ログアウト</button></form>';
 
-if ($action === 'edit') {
+if ($action === 'inquiries') {
+    ensure_inquiries_table();
+    $rows = $pdo->query('SELECT * FROM inquiries ORDER BY id DESC')->fetchAll();
+    echo '<h1>お問い合わせ一覧（' . count($rows) . '件）</h1>';
+    if (!$rows) {
+        echo '<p>まだお問い合わせはありません。</p>';
+    } else {
+        echo '<table><tr><th>日時</th><th>お名前・メール</th><th>件名・内容</th><th></th></tr>';
+        foreach ($rows as $r) {
+            echo '<tr><td>' . e($r['created_at']) . '</td>'
+               . '<td>' . e($r['name']) . '<br>' . e($r['email']) . '</td>'
+               . '<td><strong>' . e($r['subject'] ?: '（件名なし）') . '</strong><br>' . nl2br(e($r['message'])) . '</td>'
+               . '<td><form method="post" action="./?a=delete_inquiry" onsubmit="return confirm(\'削除しますか？\')">'
+               . '<input type="hidden" name="csrf" value="' . e(csrf()) . '"><input type="hidden" name="id" value="' . (int)$r['id'] . '">'
+               . '<button>削除</button></form></td></tr>';
+        }
+        echo '</table>';
+    }
+} elseif ($action === 'edit') {
     $p = ['id'=>0,'model_key'=>'','name'=>'','category'=>'c360','price_jpy'=>null,'price_note'=>'','specs'=>'',
           'release_info'=>'','source_url'=>'','image_path'=>'','status'=>'none','memo'=>'','review_url'=>'',
           'link_official'=>'','link_amazon'=>'','link_rakuten'=>'','link_a8'=>'','links_checked_at'=>'',
@@ -125,7 +148,7 @@ if ($action === 'edit') {
     foreach (['none'=>'（なし）','owned'=>'所有','reviewed'=>'レビュー済み','considering'=>'検討中'] as $k => $label)
         echo '<option value="' . $k . '"' . ($p['status'] === $k ? ' selected' : '') . '>' . $label . '</option>';
     echo '</select>';
-    $text('memo', '私の使用メモ（公開）', 4); $text('review_url', 'レビュー記事URL');
+    $text('memo', 'レビュー・補足メモ（公開）', 4); $text('review_url', 'レビュー記事URL');
     $text('link_official', 'アフィリエイト：公式ストア'); $text('link_amazon', 'アフィリエイト：Amazon');
     $text('link_rakuten', 'アフィリエイト：楽天'); $text('link_a8', 'アフィリエイト：A8等');
     $text('links_checked_at', 'リンク確認日 YYYY-MM-DD'); $text('sort_order', '並び順（数字）');

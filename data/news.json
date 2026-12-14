@@ -1,0 +1,81 @@
+{
+  "news": [
+    {
+      "date": "2026-12-08",
+      "tag": "新製品",
+      "title": "スマホ背面カメラで高画質自撮りできる「Insta360 Snap どこでも撮影キット」発売",
+      "summary": "ライト付き自撮りモニターとマルチスタンドを組み合わせたVlog・自撮り向けセットが登場。",
+      "internal_path": "product/snap",
+      "external_url": "https://prtimes.jp/main/html/searchrlp/company_id/52813"
+    },
+    {
+      "date": "2026-10-22",
+      "tag": "新製品",
+      "title": "E-Inkディスプレイ＆microSD内部収録対応のワイヤレスマイク「Insta360 Mic」発売",
+      "summary": "カスタマイズ可能なE-Inkと32bitフロート対応ラインを揃える新ワイヤレスマイクシリーズ。",
+      "internal_path": "product/mic",
+      "external_url": "https://www.insta360.com/product/insta360-mic-pro"
+    },
+    {
+      "date": "2026-09-10",
+      "tag": "新製品",
+      "title": "ライカSummicronレンズ＆1インチ8Kセンサー搭載ジンバルカメラ「Insta360 Luna Pro」発売",
+      "summary": "約215gのボディに着脱式2インチOLEDタッチスクリーンと最大4時間バッテリーを搭載。",
+      "internal_path": "product/luna-pro",
+      "external_url": "https://www.insta360.com/jp/product/insta360-luna-pro"
+    },
+    {
+      "date": "2026-08-12",
+      "tag": "新製品",
+      "title": "次世代フラッグシップ8K 360度カメラ「Insta360 X6」発売",
+      "summary": "Sony製カスタム1/1.1インチセンサー×2基とトリプルAIチップで8K50fps撮影・IP68防水に対応。",
+      "internal_path": "product/x6",
+      "external_url": "https://www.insta360.com/jp/product/insta360-x6"
+    },
+    {
+      "date": "2026-06-15",
+      "tag": "新製品",
+      "title": "ライカ共同開発デュアルレンズ8Kジンバルカメラ「Insta360 Luna Ultra」日本販売開始",
+      "summary": "最大15倍望遠ズームと3軸手ブレ補正、着脱式タッチスクリーンを備えたフラッグシップモデル。",
+      "internal_path": "product/luna-ultra",
+      "external_url": "https://www.insta360.com/jp/product/insta360-luna-ultra"
+    }
+  ],
+  "links": [
+    {
+      "label": "Insta360 日本公式サイト",
+      "desc": "最新の製品情報・キャンペーン・公式発表",
+      "url": "https://www.insta360.com/jp/"
+    },
+    {
+      "label": "Insta360 公式ストア（日本）",
+      "desc": "現行モデルの公式販売価格・セット内容・在庫確認",
+      "url": "https://store.insta360.com/jp/consumer"
+    },
+    {
+      "label": "Insta360 Japan プレスリリース（PR TIMES）",
+      "desc": "日本向けの公式ニュースリリース・新製品発表一覧",
+      "url": "https://prtimes.jp/main/html/searchrlp/company_id/52813"
+    },
+    {
+      "label": "Insta360 公式ブログ",
+      "desc": "新機能ニュース・撮影テクニック・アップデート解説",
+      "url": "https://www.insta360.com/blog/"
+    },
+    {
+      "label": "アプリ・ファームウェアダウンロード",
+      "desc": "Insta360 Studio・モバイルアプリ・各機種FW最新版",
+      "url": "https://www.insta360.com/jp/download"
+    },
+    {
+      "label": "公式サポート・ヘルプセンター",
+      "desc": "マニュアル・FAQ・修理・保証の公式窓口",
+      "url": "https://www.insta360.com/jp/support"
+    },
+    {
+      "label": "公式下取りプログラム（Trade-In）",
+      "desc": "旧モデルの下取り査定・買い替えキャッシュバック",
+      "url": "https://www.insta360.com/jp/support/workorder/trade-in/create"
+    }
+  ]
+}

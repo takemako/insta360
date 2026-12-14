@@ -8,7 +8,6 @@
         <option value="price_desc" <?= $sort === 'price_desc' ? 'selected' : '' ?>>価格が高い順</option>
       </select>
     </label>
-    <label><input type="checkbox" name="owned" value="1" <?= $ownedOnly ? 'checked' : '' ?> onchange="this.form.submit()"> 所有・レビュー済みだけ</label>
   </form>
   <div class="grid"><?php foreach ($items as $p) { include __DIR__ . '/_card.php'; } ?></div>
   <?php if (!$items): ?><p>該当する製品がありません。</p><?php endif; ?>

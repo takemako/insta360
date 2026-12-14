@@ -64,7 +64,16 @@ gtag('config', <?= json_encode($ga4, JSON_HEX_TAG | JSON_HEX_AMP) ?>);
 </header>
 <main><?= $content ?></main>
 <footer class="site-footer">
+  <nav class="footer-nav" aria-label="フッターナビゲーション">
+    <a href="<?= e(url()) ?>">ホーム</a>
+    <a href="<?= e(url('compare')) ?>">製品比較</a>
+    <a href="<?= e(url('about')) ?>">運営者情報</a>
+    <a href="<?= e(url('privacy')) ?>">プライバシーポリシー</a>
+    <a href="<?= e(url('disclaimer')) ?>">免責事項・著作権</a>
+    <a href="<?= e(url('contact')) ?>">お問い合わせ</a>
+  </nav>
   <p><?= e(config()['site_tagline']) ?>。価格は公式ストアの確認日つき参考価格です。</p>
+  <p class="copyright">&copy; <?= date('Y') ?> <?= e(config()['site_name']) ?>（360camera.info）※当サイトは独立した非公式情報サイトです。</p>
 </footer>
 <script src="<?= e(url('assets/js/app.js')) ?>"></script>
 </body>

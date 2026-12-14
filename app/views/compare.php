@@ -9,7 +9,7 @@
     <tr><th>公式価格</th><?php foreach ($items as $p): ?><td><?= e(price_fmt($p['price_jpy'] !== null ? (int)$p['price_jpy'] : null)) ?></td><?php endforeach; ?></tr>
     <tr><th>発売</th><?php foreach ($items as $p): ?><td><?= e($p['release_info']) ?></td><?php endforeach; ?></tr>
     <tr><th>主な仕様</th><?php foreach ($items as $p): ?><td><?= nl2br(e($p['specs'])) ?></td><?php endforeach; ?></tr>
-    <tr><th>使用状況</th><?php foreach ($items as $p): ?><td><?= e(status_label($p['status'])) ?></td><?php endforeach; ?></tr>
+    <tr><th>価格確認日</th><?php foreach ($items as $p): ?><td><?= e($p['price_checked_at'] ?: '—') ?></td><?php endforeach; ?></tr>
     <tr><th>詳細</th><?php foreach ($items as $p): ?><td><a href="<?= e(url('product/' . $p['model_key'])) ?>">製品ページ</a></td><?php endforeach; ?></tr>
   </table></div>
   <?php endif; ?>

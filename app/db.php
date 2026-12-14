@@ -69,3 +69,24 @@ function base_url(): string {
 }
 
 function url(string $path = ''): string { return base_url() . '/' . ltrim($path, '/'); }
+
+function news_data(): array {
+    static $data = null;
+    if ($data === null) {
+        $file = __DIR__ . '/../data/news.json';
+        $decoded = is_file($file) ? json_decode((string)file_get_contents($file), true) : null;
+        $data = is_array($decoded) ? $decoded : ['news' => [], 'links' => []];
+    }
+    return $data;
+}
+
+function ensure_inquiries_table(): void {
+    db()->exec('CREATE TABLE IF NOT EXISTS inquiries (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        email TEXT NOT NULL,
+        subject TEXT NOT NULL DEFAULT "",
+        message TEXT NOT NULL,
+        created_at TEXT NOT NULL
+    )');
+}

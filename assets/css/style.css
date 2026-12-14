@@ -24,7 +24,47 @@ main{max-width:1080px;margin:0 auto;padding:1.5rem 1rem 3rem}
 .table-wrap{overflow-x:auto}.compare-table{border-collapse:collapse;background:#fff;min-width:640px;width:100%}
 .compare-table th,.compare-table td{border:1px solid var(--line);padding:.6rem;vertical-align:top;text-align:left}
 .compare-table img{width:140px;height:110px;object-fit:contain}
-.site-footer{padding:2rem 1rem;text-align:center;color:var(--muted);font-size:.85rem}
+.site-footer{padding:2rem 1rem 2.5rem;text-align:center;color:var(--muted);font-size:.85rem;border-top:1px solid var(--line);background:#fff;margin-top:2rem}
+.footer-nav{display:flex;flex-wrap:wrap;justify-content:center;gap:.4rem 1.2rem;margin-bottom:.8rem}
+.footer-nav a{color:var(--ink);text-decoration:none;font-weight:600}
+.footer-nav a:hover{color:var(--accent);text-decoration:underline}
+.copyright{font-size:.78rem;color:var(--muted);margin-top:.4rem}
+.top-hub{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(260px,1fr);gap:1.2rem;margin-bottom:2rem}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:1.2rem 1.3rem}
+.panel h2{margin:0 0 .8rem;font-size:1.1rem}
+.panel-head{display:flex;justify-content:space-between;align-items:baseline;gap:.6rem;margin-bottom:.8rem}
+.panel-head h2{margin:0}
+.more-link{font-size:.84rem;text-decoration:none;font-weight:600;white-space:nowrap}
+.news-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.85rem}
+.news-list li{border-bottom:1px solid var(--line);padding-bottom:.8rem}
+.news-list li:last-child{border-bottom:none;padding-bottom:0}
+.news-meta{display:flex;align-items:center;gap:.5rem;margin-bottom:.25rem;font-size:.8rem;color:var(--muted)}
+.news-tag{background:#ede9fe;color:var(--accent);padding:.05rem .45rem;border-radius:4px;font-weight:700;font-size:.74rem}
+.news-title{font-weight:700;color:var(--ink);text-decoration:none;display:inline-block}
+.news-title:hover{color:var(--accent);text-decoration:underline}
+.news-desc{margin:.2rem 0 0;font-size:.86rem;color:var(--muted);line-height:1.55}
+.ext-links{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.55rem}
+.ext-links a{display:block;padding:.55rem .7rem;border:1px solid var(--line);border-radius:8px;text-decoration:none;color:var(--ink);transition:border-color .15s,background .15s}
+.ext-links a:hover{border-color:var(--accent);background:#f8f5ff}
+.ext-links strong{display:block;font-size:.92rem;color:var(--accent)}
+.ext-links span{display:block;font-size:.8rem;color:var(--muted);line-height:1.45;margin-top:.1rem}
+.doc{background:#fff;border:1px solid var(--line);border-radius:12px;padding:1.8rem max(1.2rem,3vw);max-width:860px;margin:0 auto}
+.doc h1{margin:.3rem 0 1rem;font-size:1.55rem}
+.doc h2{margin:1.6rem 0 .6rem;font-size:1.15rem;border-bottom:1px solid var(--line);padding-bottom:.3rem}
+.doc ul{padding-left:1.3rem}
+.doc li{margin:.35rem 0}
+.doc-date{margin-top:1.5rem;color:var(--muted);font-size:.85rem;text-align:right}
+.contact-form{margin-top:1rem}
+.contact-form label{display:block;font-weight:700;margin:.9rem 0 .3rem;font-size:.92rem}
+.contact-form .req{background:#fee2e2;color:#b91c1c;font-size:.72rem;padding:.05rem .4rem;border-radius:4px;margin-left:.4rem;font-weight:700}
+.contact-form input,.contact-form textarea{width:100%;padding:.6rem .75rem;border:1px solid #cbd5e1;border-radius:8px;font:inherit;background:#fff}
+.contact-form input:focus,.contact-form textarea:focus{outline:2px solid #c4b5fd;border-color:var(--accent)}
+.contact-form .form-note{font-size:.83rem;color:var(--muted);margin:.8rem 0}
+.hp-field{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.alert{padding:.9rem 1rem;border-radius:8px;margin:1rem 0;font-size:.94rem}
+.alert-ok{background:#dcfce7;border:1px solid #86efac;color:#166534}
+.alert-err{background:#fee2e2;border:1px solid #fca5a5;color:#991b1b}
+@media (max-width:780px){.top-hub{grid-template-columns:1fr}}
 .sort-form{display:flex;gap:1.5rem;flex-wrap:wrap;margin-bottom:1rem}
 #cmp-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:1rem;background:#111;color:#fff;padding:.7rem 1.2rem;border-radius:999px;display:none;gap:1rem;align-items:center;z-index:50}
 #cmp-bar a{color:#fff;font-weight:700}
