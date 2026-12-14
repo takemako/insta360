@@ -35,7 +35,8 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <?php endif; ?>
 <?php if (!empty($meta['og_image'])): ?><meta property="og:image" content="<?= e($meta['og_image']) ?>">
 <?php endif; ?>
-<link rel="stylesheet" href="<?= e(url('assets/css/style.css')) ?>">
+<?php $cssVer = @filemtime(__DIR__ . '/../../assets/css/style.css') ?: 1; ?>
+<link rel="stylesheet" href="<?= e(url('assets/css/style.css')) ?>?v=<?= (int)$cssVer ?>">
 <?php if (!empty($meta['json_ld'])): foreach ($meta['json_ld'] as $ld): ?>
 <script type="application/ld+json"><?= json_encode($ld, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
 <?php endforeach; endif; ?>
@@ -95,6 +96,7 @@ gtag('config', <?= json_encode($ga4, JSON_HEX_TAG | JSON_HEX_AMP) ?>);
   <p><?= e(config()['site_tagline']) ?>。価格は公式ストアの確認日つき参考価格です。</p>
   <p class="copyright">&copy; <?= date('Y') ?> <?= e(config()['site_name']) ?>（360camera.info）※当サイトは独立した非公式情報サイトです。</p>
 </footer>
-<script src="<?= e(url('assets/js/app.js')) ?>"></script>
+<?php $jsVer = @filemtime(__DIR__ . '/../../assets/js/app.js') ?: 1; ?>
+<script src="<?= e(url('assets/js/app.js')) ?>?v=<?= (int)$jsVer ?>"></script>
 </body>
 </html>

@@ -118,6 +118,7 @@ $staticPages = [
     '/about'      => ['view' => 'about',      'title' => '運営者情報',                 'desc' => config()['site_name'] . 'の運営者情報・データ掲載方針'],
     '/privacy'    => ['view' => 'privacy',    'title' => 'プライバシーポリシー',       'desc' => config()['site_name'] . 'のプライバシーポリシー・アクセス解析・Cookieについて'],
     '/disclaimer' => ['view' => 'disclaimer', 'title' => '免責事項・著作権・広告表記', 'desc' => config()['site_name'] . 'の免責事項・著作権・商標権・広告表記について'],
+    '/contact'    => ['view' => 'contact',    'title' => 'お問い合わせ',               'desc' => config()['site_name'] . 'へのお問い合わせ（Googleフォーム・メール）'],
 ];
 if (isset($staticPages[$path])) {
     $sp = $staticPages[$path];
@@ -129,53 +130,6 @@ if (isset($staticPages[$path])) {
             [$sp['title'], $pageUrl],
         ],
     ]);
-    exit;
-}
-if ($path === '/contact') {
-    session_set_cookie_params([
-        'httponly' => true,
-        'samesite' => 'Lax',
-        'secure' => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'),
-    ]);
-    session_start();
-    $csrf = $_SESSION['contact_csrf'] ??= bin2hex(random_bytes(16));
-    $form = ['name' => '', 'email' => '', 'subject' => '', 'message' => ''];
-    $error = '';
-    $sent = false;
-    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-        $form['name']    = trim((string)($_POST['name'] ?? ''));
-        $form['email']   = trim((string)($_POST['email'] ?? ''));
-        $form['subject'] = trim((string)($_POST['subject'] ?? ''));
-        $form['message'] = trim((string)($_POST['message'] ?? ''));
-        $hp = trim((string)($_POST['website'] ?? ''));
-        if (!hash_equals($csrf, (string)($_POST['csrf'] ?? ''))) {
-            $error = 'ページを再読み込みしてからもう一度送信してください。';
-        } elseif ($hp !== '') {
-            // Honeypot triggered: silently accept without saving
-            $sent = true;
-        } elseif ($form['name'] === '' || $form['email'] === '' || $form['message'] === '') {
-            $error = 'お名前・メールアドレス・お問い合わせ内容は必須です。';
-        } elseif (!filter_var($form['email'], FILTER_VALIDATE_EMAIL)) {
-            $error = 'メールアドレスの形式が正しくありません。';
-        } elseif (strlen($form['message']) > 9000) {
-            $error = 'お問い合わせ内容が長すぎます。';
-        } else {
-            ensure_inquiries_table();
-            $st = db()->prepare('INSERT INTO inquiries (name, email, subject, message, created_at) VALUES (?, ?, ?, ?, ?)');
-            $st->execute([$form['name'], $form['email'], $form['subject'], $form['message'], date('Y-m-d H:i:s')]);
-            $_SESSION['contact_csrf'] = bin2hex(random_bytes(16));
-            $sent = true;
-        }
-    }
-    $pageUrl = url('contact');
-    render('contact', ['csrf' => $csrf, 'form' => $form, 'error' => $error, 'sent' => $sent],
-        'お問い合わせ', config()['site_name'] . 'へのお問い合わせフォーム', [
-            'canonical' => $pageUrl,
-            'breadcrumbs' => [
-                ['ホーム', url()],
-                ['お問い合わせ', $pageUrl],
-            ],
-        ]);
     exit;
 }
 if ($path === '/reviews') {

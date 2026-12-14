@@ -9,7 +9,8 @@ return [
     'ga4_id'              => '',       // Google Analytics 4 測定ID (e.g. G-XXXXXXXXXX); GTM経由なら空欄でOK
     'gsc_verification'    => '',       // Google Search Console HTMLタグ確認の content 値; '' = 無効
     'operator_name'       => 'Insta360ファン 運営事務局',
-    'operator_email'      => '',       // 公開連絡先メール（空欄の場合はお問い合わせフォーム案内のみ表示）
+    'operator_email'      => '',       // 連絡先メールアドレス
+    'google_form_url'     => '',       // GoogleフォームURL (例: https://docs.google.com/forms/d/e/.../viewform)
     'operator_bio'        => '360度カメラ・アクションカメラ・ジンバルカメラなど、Insta360製品の最新ラインナップ・公式価格・主な仕様を整理し、比較検討をサポートする独立系の製品データベースサイトです。',
     'db_path'             => __DIR__ . '/data/site.sqlite',
 ];
