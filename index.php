@@ -73,18 +73,43 @@ if (preg_match('#^/product/([a-z0-9_-]+)$#', $path, $m)) {
             '@context' => 'https://schema.org',
             '@type' => 'Product',
             'name' => $p['name'],
+            'sku' => $p['model_key'],
             'description' => $p['specs'],
             'brand' => ['@type' => 'Brand', 'name' => 'Insta360'],
             'url' => $prodUrl,
         ];
         if ($ogImage !== '') $productLd['image'] = $ogImage;
         if ($p['price_jpy'] !== null && $p['price_jpy'] !== '') {
-            $productLd['offers'] = [
+            $availability = str_contains((string)$p['price_note'], '在庫切れ')
+                ? 'https://schema.org/OutOfStock'
+                : 'https://schema.org/InStock';
+            $offer = [
                 '@type' => 'Offer',
                 'priceCurrency' => 'JPY',
                 'price' => (int)$p['price_jpy'],
+                'availability' => $availability,
+                'itemCondition' => 'https://schema.org/NewCondition',
                 'url' => $p['source_url'] ?: $prodUrl,
             ];
+            if (preg_match('/^(\d{4})-(\d{2}-\d{2})$/', (string)$p['price_checked_at'], $dm)) {
+                $offer['priceValidUntil'] = ((int)$dm[1] + 1) . '-' . $dm[2];
+            }
+            $productLd['offers'] = $offer;
+        }
+        $siteReviews = reviews_for_product($p['model_key']);
+        if ($siteReviews) {
+            $revList = [];
+            foreach ($siteReviews as $sr) {
+                $revList[] = [
+                    '@type' => 'Review',
+                    'name' => $sr['title'],
+                    'reviewBody' => ($sr['description'] ?? '') !== '' ? $sr['description'] : $sr['title'],
+                    'datePublished' => $sr['published_at'] ?? '',
+                    'author' => ['@type' => 'Organization', 'name' => config()['operator_name'] ?? config()['site_name']],
+                    'url' => url('review/' . $sr['slug']),
+                ];
+            }
+            $productLd['review'] = count($revList) === 1 ? $revList[0] : $revList;
         }
         render('product', ['p' => $p], $p['name'], $desc, [
             'canonical' => $prodUrl,
